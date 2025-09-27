@@ -1,26 +1,32 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
+import { API as GitAPI, GitExtension } from '../typings/git';// 型定義を追加しておくと便利
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
+	let disposable = vscode.commands.registerCommand('flowsync.showBranch', async () => {
+		const gitExtension =
+			vscode.extensions.getExtension<GitExtension>('vscode.git')?.exports;
+		const git = gitExtension?.getAPI(1);
 
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "flowsync-branch-tracker" is now active!');
+		if (!git) {
+			vscode.window.showErrorMessage('Git API が利用できません');
+			return;
+		}
 
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('flowsync-branch-tracker.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from flowsync-branch-tracker!');
+		if (git.repositories.length === 0) {
+			vscode.window.showWarningMessage('Git リポジトリが開かれていません');
+			return;
+		}
+
+		const repo = git.repositories[0]; // 複数ある場合は最初のリポジトリ
+		const branch = repo.state.HEAD?.name;
+
+		if (branch) {
+			console.log(`現在のブランチ: ${branch}`);
+			vscode.window.showInformationMessage(`現在のブランチ: ${branch}`);
+		} else {
+			vscode.window.showWarningMessage('ブランチ情報を取得できませんでした');
+		}
 	});
 
 	context.subscriptions.push(disposable);
 }
-
-// This method is called when your extension is deactivated
-export function deactivate() {}
