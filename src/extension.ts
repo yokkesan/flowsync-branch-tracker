@@ -21,12 +21,37 @@ export function activate(context: vscode.ExtensionContext) {
 		const branch = repo.state.HEAD?.name;
 
 		if (branch) {
-			console.log(`現在のブランチ: ${branch}`);
-			vscode.window.showInformationMessage(`現在のブランチ: ${branch}`);
+			const ticket = generateTicketNumber(branch);
+
+			console.log(`Branch: ${branch}, Ticket: ${ticket}`);
+			vscode.window.showInformationMessage(`Branch: ${branch}, Ticket: ${ticket}`);
 		} else {
 			vscode.window.showWarningMessage('ブランチ情報を取得できませんでした');
 		}
 	});
 
 	context.subscriptions.push(disposable);
+}
+
+// チケット抽出ルール
+function generateTicketNumber(branchName: string): string {
+    let initials: string;
+
+    if (branchName.includes('-')) {
+        // ハイフンあり → 各単語の頭文字を結合
+        const parts = branchName.split('-');
+        initials = parts.map(p => p.charAt(0)).join('');
+    } else {
+        // ハイフンなし → 先頭3文字
+        initials = branchName.slice(0, 3);
+    }
+
+    // 先頭を大文字 + 残り小文字
+    const formatted = initials.charAt(0).toUpperCase() + initials.slice(1).toLowerCase();
+
+    // 日付 (YYYYMMDD)
+    const now = new Date();
+    const yyyymmdd = now.toISOString().slice(0, 10).replace(/-/g, '');
+
+    return `${formatted}${yyyymmdd}`;
 }
