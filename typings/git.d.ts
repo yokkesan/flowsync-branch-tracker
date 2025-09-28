@@ -14,6 +14,8 @@ export interface Repository {
     state: {
         HEAD: Branch | undefined;
     };
+
+    onDidChange: (listener: () => void) => void;
 }
 
 export interface Branch {

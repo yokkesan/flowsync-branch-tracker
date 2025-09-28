@@ -3,6 +3,7 @@
 		"module": "Node16",
 		"target": "ES2022",
 		"outDir": "dist",
+		"types": ["vscode", "node"],
 		"lib": [
 			"ES2022"
 		],
