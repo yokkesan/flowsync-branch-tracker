@@ -13,9 +13,8 @@ export interface GitExtension {
 export interface Repository {
     state: {
         HEAD: Branch | undefined;
+        onDidChange: (listener: () => void) => void;
     };
-
-    onDidChange: (listener: () => void) => void;
 }
 
 export interface Branch {

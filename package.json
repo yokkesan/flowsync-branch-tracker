@@ -1,6 +1,7 @@
 {
   "name": "flowsync-branch-tracker",
   "displayName": "FlowSync Branch Tracker",
+  "publisher": "local",  
   "description": "FlowSync Pulse の VSCode拡張 - 現在のブランチを取得",
   "version": "0.0.1",
   "engines": {
