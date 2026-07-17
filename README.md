@@ -1,71 +1,46 @@
-# flowsync-branch-tracker README
+# FlowSync Branch Tracker
 
-This is the README for your extension "flowsync-branch-tracker". After writing up a brief description, we recommend including the following sections.
+FlowSync Branch Trackerは、FlowSync Pulseと連携するVS Code拡張機能です。
 
-## Features
+現在開いているGitリポジトリやブランチ情報を取得し、FlowSync PulseのAPIへ送信することで、バーチャルオフィス上に現在の作業状況を表示します。
 
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
+## 主な機能
 
-For example if there is an image subfolder under your extension project workspace:
+- 現在のGitブランチ情報の取得
+- リポジトリ情報の取得
+- チケット番号の抽出
+- FlowSync Pulse APIへの作業情報送信
+- ブランチ変更の検知
+- 定期的なHeartbeat送信
+- 接続状態の表示
+- APIトークンの安全な保存
 
-\!\[feature X\]\(images/feature-x.png\)
+## 技術構成
 
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
+- TypeScript
+- VS Code Extension API
+- esbuild
+- ESLint
+- npm
 
-## Requirements
+## FlowSync Pulseとの連携
 
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
+本拡張機能は、FlowSync Pulseのサブプロジェクトとして動作します。
 
-## Extension Settings
+VS Code上の作業情報をFlowSync Pulseへ送信し、以下の機能に利用します。
 
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
+- 現在作業中のブランチ表示
+- チケット・タスク情報の可視化
+- 作業セッションの開始・更新・終了
+- ユーザーごとの作業履歴保存
 
-For example:
+## 開発状況
 
-This extension contributes the following settings:
+現在は、VS Code拡張機能の開発環境再構築と初期動作確認まで完了しています。
 
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
+今後、Git情報取得、API認証、ブランチ変更検知、Heartbeat送信を実装します。
 
-## Known Issues
+## 注意事項
 
-Calling out known issues can help limit users opening duplicate issues against your extension.
-
-## Release Notes
-
-Users appreciate release notes as you update your extension.
-
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
-
----
-
-## Following extension guidelines
-
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
-
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
-
-## Working with Markdown
-
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
-
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
-
-## For more information
-
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
-
-**Enjoy!**
+本プロジェクトは現在開発中です。  
+仕様や構成は、実装状況に応じて変更される可能性があります。
