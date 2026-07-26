@@ -9,15 +9,42 @@
   "categories": [
     "Other"
   ],
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "main": "./dist/extension.js",
   "contributes": {
     "commands": [
       {
-        "command": "flowsync-branch-tracker.helloWorld",
-        "title": "Hello World"
+        "command": "flowsync-branch-tracker.setAccessToken",
+        "title": "FlowSync Pulse: アクセストークンを設定"
+      },
+      {
+        "command": "flowsync-branch-tracker.clearAccessToken",
+        "title": "FlowSync Pulse: アクセストークンを削除"
+      },
+      {
+        "command": "flowsync-branch-tracker.sendWorkContext",
+        "title": "FlowSync Pulse: 作業情報を送信"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "FlowSync Pulse",
+      "properties": {
+        "flowsyncPulse.apiBaseUrl": {
+          "type": "string",
+          "default": "http://localhost:8081",
+          "description": "FlowSync Pulse APIのベースURL"
+        },
+        "flowsyncPulse.heartbeatIntervalSeconds": {
+          "type": "number",
+          "default": 30,
+          "minimum": 10,
+          "maximum": 300,
+          "description": "Heartbeatを送信する間隔（秒）"
+        }
+      }
+    }
   },
   "scripts": {
     "vscode:prepublish": "npm run package",

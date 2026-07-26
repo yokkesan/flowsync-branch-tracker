@@ -1,26 +1,154 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
-export function activate(context: vscode.ExtensionContext) {
+import { FlowSyncStatusBar } from './statusBar';
+import {
+	deleteAccessToken,
+	getAccessToken,
+	promptAndSaveAccessToken,
+} from './tokenService';
+import {
+	buildConnectedMessage,
+	sendCurrentWorkContext,
+} from './workContextService';
 
-	// Use the console to output diagnostic information (console.log) and errors (console.error)
-	// This line of code will only be executed once when your extension is activated
-	console.log('Congratulations, your extension "flowsync-branch-tracker" is now active!');
+let statusBar: FlowSyncStatusBar | undefined;
 
-	// The command has been defined in the package.json file
-	// Now provide the implementation of the command with registerCommand
-	// The commandId parameter must match the command field in package.json
-	const disposable = vscode.commands.registerCommand('flowsync-branch-tracker.helloWorld', () => {
-		// The code you place here will be executed every time your command is executed
-		// Display a message box to the user
-		vscode.window.showInformationMessage('Hello World from FlowSync Branch Tracker!');
-	});
+async function handleSetAccessToken(
+	context: vscode.ExtensionContext,
+): Promise<void> {
+	const saved =
+		await promptAndSaveAccessToken(context);
 
-	context.subscriptions.push(disposable);
+	if (saved) {
+		statusBar?.show('ready');
+	}
 }
 
-// This method is called when your extension is deactivated
-export function deactivate() {}
+async function handleClearAccessToken(
+	context: vscode.ExtensionContext,
+): Promise<void> {
+	const deleted =
+		await deleteAccessToken(context);
+
+	if (deleted) {
+		statusBar?.show('notConfigured');
+	}
+}
+
+async function handleSendWorkContext(
+	context: vscode.ExtensionContext,
+): Promise<void> {
+	statusBar?.show(
+		'sending',
+		'現在のGit情報を取得して送信しています。',
+	);
+
+	const result =
+		await sendCurrentWorkContext(context);
+
+	if (!result.ok) {
+		if (
+			result.reason ===
+			'token_not_configured'
+		) {
+			statusBar?.show('notConfigured');
+
+			const selectedAction =
+				await vscode.window.showWarningMessage(
+					result.message,
+					'設定する',
+				);
+
+			if (selectedAction === '設定する') {
+				await handleSetAccessToken(context);
+			}
+
+			return;
+		}
+
+		statusBar?.show(
+			'error',
+			result.message,
+		);
+
+		await vscode.window.showErrorMessage(
+			result.message,
+		);
+
+		return;
+	}
+
+	const connectedMessage =
+		buildConnectedMessage(result.response);
+
+	statusBar?.show(
+		'connected',
+		connectedMessage,
+	);
+
+	await vscode.window.showInformationMessage(
+		[
+			'FlowSync Pulseへ作業情報を送信しました。',
+			`プロジェクト: ${result.response.project_name}`,
+			`ブランチ: ${result.response.branch_name}`,
+			`照合状態: ${result.response.match_status}`,
+			`タスク: ${
+				result.response.task_key ??
+				result.response.task_name ??
+				'未特定'
+			}`,
+		].join('\n'),
+		{ modal: true },
+	);
+}
+
+export async function activate(
+	context: vscode.ExtensionContext,
+): Promise<void> {
+	console.log(
+		'FlowSync Branch Tracker activated',
+	);
+
+	statusBar = new FlowSyncStatusBar();
+
+	context.subscriptions.push({
+		dispose: () => {
+			statusBar?.dispose();
+		},
+	});
+
+	context.subscriptions.push(
+		vscode.commands.registerCommand(
+			'flowsync-branch-tracker.setAccessToken',
+			async () => {
+				await handleSetAccessToken(context);
+			},
+		),
+		vscode.commands.registerCommand(
+			'flowsync-branch-tracker.clearAccessToken',
+			async () => {
+				await handleClearAccessToken(context);
+			},
+		),
+		vscode.commands.registerCommand(
+			'flowsync-branch-tracker.sendWorkContext',
+			async () => {
+				await handleSendWorkContext(context);
+			},
+		),
+	);
+
+	const accessToken =
+		await getAccessToken(context);
+
+	statusBar.show(
+		accessToken
+			? 'ready'
+			: 'notConfigured',
+	);
+}
+
+export function deactivate(): void {
+	statusBar?.dispose();
+	statusBar = undefined;
+}
