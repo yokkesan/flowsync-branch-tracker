@@ -26,6 +26,10 @@
       {
         "command": "flowsync-branch-tracker.sendWorkContext",
         "title": "FlowSync Pulse: 作業情報を送信"
+      },
+      {
+        "command": "flowsync-branch-tracker.toggleTerminalLogging",
+        "title": "FlowSync Pulse: ターミナルログを切り替え"
       }
     ],
     "configuration": {
@@ -42,6 +46,11 @@
           "minimum": 10,
           "maximum": 300,
           "description": "Heartbeatを送信する間隔（秒）"
+        },
+        "flowsyncPulse.terminalLoggingEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "FlowSync Pulseの動作ログを専用ターミナルへ表示します"
         }
       }
     }
