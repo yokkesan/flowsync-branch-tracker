@@ -1,6 +1,9 @@
 import * as vscode from 'vscode';
 
 import {
+	disconnectCurrentSession,
+} from './disconnectService';
+import {
 	disposeLogger,
 	initializeLogger,
 	isTerminalLoggingEnabled,
@@ -20,6 +23,8 @@ import {
 } from './workContextService';
 
 let statusBar: FlowSyncStatusBar | undefined;
+let extensionContext:
+	vscode.ExtensionContext | undefined;
 
 async function handleSetAccessToken(
 	context: vscode.ExtensionContext,
@@ -32,6 +37,7 @@ async function handleSetAccessToken(
 
 		if (saved) {
 			statusBar?.show('ready');
+			statusBar?.showSyncStatus(false);
 
 			logInfo(
 				'アクセストークンを保存しました。',
@@ -64,6 +70,7 @@ async function handleClearAccessToken(
 
 		if (deleted) {
 			statusBar?.show('notConfigured');
+			statusBar?.showSyncStatus(false);
 
 			logInfo(
 				'アクセストークンを削除しました。',
@@ -107,6 +114,8 @@ async function handleSendWorkContext(
 		'sending',
 		'現在のGit情報を取得して送信しています。',
 	);
+
+	statusBar?.showSyncStatus(true);
 
 	try {
 		const result =
@@ -198,12 +207,16 @@ async function handleSendWorkContext(
 		await vscode.window.showErrorMessage(
 			'作業情報の送信に失敗しました。',
 		);
+	} finally {
+		statusBar?.showSyncStatus(false);
 	}
 }
 
 export async function activate(
 	context: vscode.ExtensionContext,
 ): Promise<void> {
+	extensionContext = context;
+
 	initializeLogger(context);
 
 	logInfo(
@@ -254,6 +267,8 @@ export async function activate(
 			: 'notConfigured',
 	);
 
+	statusBar.showSyncStatus(false);
+
 	statusBar.showTerminalLoggingStatus(
 		isTerminalLoggingEnabled(),
 	);
@@ -265,13 +280,31 @@ export async function activate(
 	);
 }
 
-export function deactivate(): void {
+export async function deactivate(): Promise<void> {
 	logInfo(
 		'FlowSync Branch Trackerを終了します。',
 	);
 
+	if (extensionContext) {
+		const result =
+			await disconnectCurrentSession(
+				extensionContext,
+			);
+
+		if (!result.ok) {
+			logError(
+				[
+					'拡張機能終了時の作業セッション終了通知に失敗しました。',
+					`reason=${result.reason}`,
+					`message=${result.message}`,
+				].join(' '),
+			);
+		}
+	}
+
 	statusBar?.dispose();
 	statusBar = undefined;
+	extensionContext = undefined;
 
 	disposeLogger();
 }

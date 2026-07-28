@@ -11,6 +11,9 @@ export class FlowSyncStatusBar {
 	private readonly connectionItem:
 		vscode.StatusBarItem;
 
+	private readonly syncItem:
+		vscode.StatusBarItem;
+
 	private readonly logItem:
 		vscode.StatusBarItem;
 
@@ -24,10 +27,19 @@ export class FlowSyncStatusBar {
 		this.connectionItem.name =
 			'FlowSync Pulse';
 
-		this.logItem =
+		this.syncItem =
 			vscode.window.createStatusBarItem(
 				vscode.StatusBarAlignment.Right,
 				999,
+			);
+
+		this.syncItem.name =
+			'FlowSync Pulse Sync';
+
+		this.logItem =
+			vscode.window.createStatusBarItem(
+				vscode.StatusBarAlignment.Right,
+				998,
 			);
 
 		this.logItem.name =
@@ -56,9 +68,9 @@ export class FlowSyncStatusBar {
 					'$(circle-outline) FlowSync Pulse: 待機中';
 				this.connectionItem.tooltip =
 					message ??
-					'クリックすると現在の作業情報を送信します。';
+					'FlowSync Pulseは作業情報を送信できる状態です。';
 				this.connectionItem.command =
-					'flowsync-branch-tracker.sendWorkContext';
+					undefined;
 				break;
 
 			case 'sending':
@@ -78,7 +90,7 @@ export class FlowSyncStatusBar {
 					message ??
 					'FlowSync Pulseへ作業情報を送信しました。';
 				this.connectionItem.command =
-					'flowsync-branch-tracker.sendWorkContext';
+					undefined;
 				break;
 
 			case 'error':
@@ -88,11 +100,37 @@ export class FlowSyncStatusBar {
 					message ??
 					'FlowSync Pulseとの通信に失敗しました。';
 				this.connectionItem.command =
-					'flowsync-branch-tracker.sendWorkContext';
+					undefined;
 				break;
 		}
 
 		this.connectionItem.show();
+	}
+
+	public showSyncStatus(
+		sending: boolean,
+	): void {
+		if (sending) {
+			this.syncItem.text =
+				'$(sync~spin) FlowSync Sync';
+
+			this.syncItem.tooltip =
+				'作業情報を同期しています。';
+
+			this.syncItem.command =
+				undefined;
+		} else {
+			this.syncItem.text =
+				'$(sync) FlowSync Sync';
+
+			this.syncItem.tooltip =
+				'クリックすると現在のリポジトリとブランチ情報を再同期します。';
+
+			this.syncItem.command =
+				'flowsync-branch-tracker.sendWorkContext';
+		}
+
+		this.syncItem.show();
 	}
 
 	public showTerminalLoggingStatus(
@@ -117,6 +155,7 @@ export class FlowSyncStatusBar {
 
 	public dispose(): void {
 		this.connectionItem.dispose();
+		this.syncItem.dispose();
 		this.logItem.dispose();
 	}
 }
