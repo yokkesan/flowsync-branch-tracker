@@ -1,3 +1,8 @@
+import {
+	logError,
+	logInfo,
+} from './logger';
+
 type WorkContextRequest = {
 	repository_name: string;
 	repository_url: string;
@@ -152,6 +157,9 @@ export async function postWorkContext(
 	const normalizedAccessToken =
 		validateAccessToken(accessToken);
 
+	const endpoint =
+		`${normalizedApiBaseUrl}/api/extension/work-context`;
+
 	const controller = new AbortController();
 	const timeout = setTimeout(() => {
 		controller.abort();
@@ -159,7 +167,7 @@ export async function postWorkContext(
 
 	try {
 		const response = await fetch(
-			`${normalizedApiBaseUrl}/api/extension/work-context`,
+			endpoint,
 			{
 				method: 'POST',
 				headers: {
@@ -174,11 +182,31 @@ export async function postWorkContext(
 		);
 
 		if (!response.ok) {
+			const errorMessage =
+				await parseErrorMessage(response);
+
+			logError(
+				[
+					'work-context APIからエラーが返されました。',
+					`status=${response.status}`,
+					`status_text=${response.statusText || 'unknown'}`,
+					`message=${errorMessage}`,
+				].join(' '),
+			);
+
 			throw new ApiError(
-				await parseErrorMessage(response),
+				errorMessage,
 				response.status,
 			);
 		}
+
+		logInfo(
+			[
+				'work-context APIから正常なレスポンスを受信しました。',
+				`status=${response.status}`,
+				`status_text=${response.statusText || 'OK'}`,
+			].join(' '),
+		);
 
 		return await response.json() as WorkContextResponse;
 	} catch (error: unknown) {
@@ -190,10 +218,26 @@ export async function postWorkContext(
 			error instanceof DOMException &&
 			error.name === 'AbortError'
 		) {
+			logError(
+				[
+					'work-context APIへの接続がタイムアウトしました。',
+					`timeout_ms=${REQUEST_TIMEOUT_MS}`,
+					`endpoint=${endpoint}`,
+				].join(' '),
+			);
+
 			throw new ApiError(
 				'FlowSync Pulse APIへの接続がタイムアウトしました。',
 			);
 		}
+
+		logError(
+			[
+				'work-context APIへ接続できませんでした。',
+				`endpoint=${endpoint}`,
+			].join(' '),
+			error,
+		);
 
 		throw new ApiError(
 			'FlowSync Pulse APIへ接続できませんでした。',

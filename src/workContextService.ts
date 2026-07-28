@@ -16,6 +16,11 @@ import {
 	GitContextError,
 	type GitWorkContext,
 } from './git';
+import {
+	logDebug,
+	logError,
+	logInfo,
+} from './logger';
 import { getAccessToken } from './tokenService';
 
 export type SendWorkContextResult =
@@ -96,6 +101,10 @@ export async function sendCurrentWorkContext(
 	const accessToken = await getAccessToken(context);
 
 	if (!accessToken) {
+		logInfo(
+			'アクセストークンが未設定のため、作業情報を送信できませんでした。',
+		);
+
 		return {
 			ok: false,
 			reason: 'token_not_configured',
@@ -105,41 +114,56 @@ export async function sendCurrentWorkContext(
 	}
 
 	try {
-		console.log(
-			'[FlowSync] getCurrentGitWorkContext: start',
+		logDebug(
+			'現在のGit作業情報を取得します。',
 		);
 
 		const gitWorkContext =
 			await getCurrentGitWorkContext();
 
-		console.log(
-			'[FlowSync] getCurrentGitWorkContext: success',
-			{
-				repositoryName:
-					getRepositoryName(gitWorkContext),
-				repositoryUrl:
-					gitWorkContext.repositoryUrl,
-				branchName:
-					gitWorkContext.branchName,
-				workspaceName:
-					gitWorkContext.workspaceName,
-			},
+		const repositoryName =
+			getRepositoryName(gitWorkContext);
+
+		const ticketKey =
+			extractTicketKey(
+				gitWorkContext.branchName,
+			);
+
+		logInfo(
+			[
+				'Git作業情報を取得しました。',
+				`repository_name=${repositoryName}`,
+				`repository_url=${gitWorkContext.repositoryUrl}`,
+				`branch_name=${gitWorkContext.branchName}`,
+				`ticket_key=${ticketKey ?? 'null'}`,
+				`workspace_name=${gitWorkContext.workspaceName ?? 'null'}`,
+			].join(' '),
+		);
+
+		const apiBaseUrl =
+			getApiBaseUrl();
+
+		logInfo(
+			[
+				'work-context APIへ送信します。',
+				`api_base_url=${apiBaseUrl}`,
+				`repository_url=${gitWorkContext.repositoryUrl}`,
+				`branch_name=${gitWorkContext.branchName}`,
+			].join(' '),
 		);
 
 		const response = await postWorkContext(
-			getApiBaseUrl(),
+			apiBaseUrl,
 			accessToken,
 			{
 				repository_name:
-					getRepositoryName(gitWorkContext),
+					repositoryName,
 				repository_url:
 					gitWorkContext.repositoryUrl,
 				branch_name:
 					gitWorkContext.branchName,
 				ticket_key:
-					extractTicketKey(
-						gitWorkContext.branchName,
-					),
+					ticketKey,
 				workspace_name:
 					gitWorkContext.workspaceName,
 				extension_version:
@@ -149,23 +173,28 @@ export async function sendCurrentWorkContext(
 			},
 		);
 
+		logInfo(
+			[
+				'work-context APIへの送信に成功しました。',
+				`project_id=${response.project_id}`,
+				`project_name=${response.project_name}`,
+				`repository_url=${response.repository_url}`,
+				`branch_name=${response.branch_name}`,
+				`match_status=${response.match_status}`,
+				`task_id=${response.task_id ?? 'null'}`,
+				`task_key=${response.task_key ?? 'null'}`,
+				`task_name=${response.task_name ?? 'null'}`,
+			].join(' '),
+		);
+
 		return {
 			ok: true,
 			response,
 		};
 	} catch (error: unknown) {
-		console.error(
-			'[FlowSync] sendCurrentWorkContext failed',
-			{
-				name:
-					error instanceof Error
-						? error.name
-						: 'unknown',
-				message:
-					error instanceof Error
-						? error.message
-						: 'unknown error',
-			},
+		logError(
+			'作業情報の送信に失敗しました',
+			error,
 		);
 
 		if (error instanceof GitContextError) {
